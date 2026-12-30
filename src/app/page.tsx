@@ -91,6 +91,7 @@ export default function AdminPortalPage() {
   const [tab, setTab] = useState<TabId>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
 
   // Live Firestore collections
   const [submissions, setSubmissions] = useState<SubmissionDoc[]>([]);
@@ -179,30 +180,35 @@ export default function AdminPortalPage() {
     if (!services) return;
     const db = services.db;
 
+    const onErr = (label: string) => (err: Error) => {
+      console.error(`[admin-portal] Failed reading ${label}:`, err);
+      setDbError(`Could not read "${label}": ${err.message}. Check published Firestore rules.`);
+    };
+
     const unsubs = [
-      onSnapshot(query(collection(db, "submissions"), orderBy("createdAt", "desc")), (s) =>
-        setSubmissions(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SubmissionDoc, "id">) }))),
-        () => {}
-      ),
+      onSnapshot(query(collection(db, "submissions"), orderBy("createdAt", "desc")), (s) => {
+        setSubmissions(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SubmissionDoc, "id">) })));
+        setDbError(null);
+      }, onErr("submissions")),
       onSnapshot(query(collection(db, "doubts"), orderBy("createdAt", "desc")), (s) =>
         setDoubts(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DoubtDoc, "id">) }))),
-        () => {}
+        onErr("doubts")
       ),
       onSnapshot(query(collection(db, "starNominations"), orderBy("createdAt", "desc")), (s) =>
         setNominations(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StarNomination, "id">) }))),
-        () => {}
+        onErr("starNominations")
       ),
       onSnapshot(query(collection(db, "events"), orderBy("createdAt", "desc")), (s) =>
         setEvents(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ClubEvent, "id">) }))),
-        () => {}
+        onErr("events")
       ),
       onSnapshot(collection(db, "arena_links"), (s) =>
         setArenaLinks(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ArenaLinkDoc, "id">) }))),
-        () => {}
+        onErr("arena_links")
       ),
       onSnapshot(collection(db, "faqs"), (s) =>
         setFaqs(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FaqDoc, "id">) }))),
-        () => {}
+        onErr("faqs")
       ),
       onSnapshot(collection(db, "users"), (s) =>
         setUsers(
@@ -210,25 +216,25 @@ export default function AdminPortalPage() {
             .map((d) => ({ ...(d.data() as UserProfile), uid: d.id, level: deriveLevel(Number(d.data()?.synapStars || 0)) }))
             .sort((a, b) => (b.synapStars || 0) - (a.synapStars || 0))
         ),
-        () => {}
+        onErr("users")
       ),
       onSnapshot(doc(db, "roster", "main"), (snap) => {
         if (!snap.exists()) return;
         const d = snap.data();
         if (Array.isArray(d.coreTeam)) setCoreTeam(d.coreTeam);
         if (Array.isArray(d.buildboxTeam)) setBuildboxTeam(d.buildboxTeam);
-      }, () => {}),
+      }, onErr("roster")),
     ];
 
     if (isAdmin) {
       unsubs.push(
         onSnapshot(query(collection(db, "synapstars_ledger"), orderBy("createdAt", "desc")), (s) =>
           setLedger(s.docs.slice(0, 50).map((d) => ({ id: d.id, ...(d.data() as Omit<LedgerEntry, "id">) }))),
-          () => {}
+          onErr("synapstars_ledger")
         ),
         onSnapshot(query(collection(db, "audit_logs"), orderBy("createdAt", "desc")), (s) =>
           setAuditLogs(s.docs.slice(0, 50).map((d) => ({ id: d.id, ...(d.data() as Omit<AuditLogEntry, "id">) }))),
-          () => {}
+          onErr("audit_logs")
         )
       );
     }
@@ -373,8 +379,7 @@ export default function AdminPortalPage() {
             href={studentUrl}
             className="inline-flex items-center gap-1 text-xs text-[#7D85A0] hover:text-[#F4F6FC] transition"
           >
-            Back to Synaptron student site
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            ← Back to Club Site
           </a>
         </div>
       </main>
@@ -450,9 +455,8 @@ export default function AdminPortalPage() {
             <p className="font-medium text-[#F4F6FC] truncate">{profile.displayName}</p>
             <p className="text-[#7D85A0] truncate">{profile.email}</p>
           </div>
-          <a href={studentUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full text-xs py-2">
-            Open Student Site
-            <ArrowUpRight className="h-3.5 w-3.5" />
+          <a href={studentUrl} className="btn-ghost w-full text-xs py-2">
+            ← Back to Club Site
           </a>
           <button type="button" onClick={handleSignOut} className="btn-ghost w-full text-xs py-2 text-rose-300 hover:border-rose-400/40">
             <LogOut className="h-3.5 w-3.5" />
@@ -527,6 +531,14 @@ export default function AdminPortalPage() {
         )}
 
         <main className="flex-1 p-5 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+          {dbError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"
+            >
+              {dbError}
+            </div>
+          )}
           {tab === "overview" && (
             <div className="space-y-6">
               <div>

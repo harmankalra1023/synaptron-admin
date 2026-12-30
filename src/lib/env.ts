@@ -57,12 +57,16 @@ export function isOwnerEmailServer(email?: string | null): boolean {
   if (!email) return false;
   const raw =
     process.env.ADMIN_EMAILS ||
+    process.env.OWNER_EMAIL ||
     process.env.NEXT_PUBLIC_OWNER_EMAIL ||
     "harmankalra1.0.5@gmail.com";
   const allow = raw
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
+  if (process.env.OWNER_EMAIL?.trim()) {
+    allow.push(process.env.OWNER_EMAIL.trim().toLowerCase());
+  }
   if (!allow.includes(OWNER_EMAIL)) allow.push(OWNER_EMAIL);
   return allow.includes(email.trim().toLowerCase());
 }
