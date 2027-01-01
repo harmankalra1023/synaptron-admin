@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { verifyStaffRequest } from "@/lib/auth-server";
-import { isOwnerEmailServer } from "@/lib/env";
+import { isPrimaryOwnerEmail } from "@/lib/env";
 import { getFirebaseAdmin, writeAuditLog } from "@/lib/firebase-admin";
 import { deriveLevel } from "@/lib/utils";
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     if (!snap.exists) return NextResponse.json({ error: "User not found." }, { status: 404 });
     const targetEmail = String(snap.data()?.email || "").toLowerCase();
 
-    if (isOwnerEmailServer(targetEmail)) {
+    if (isPrimaryOwnerEmail(targetEmail)) {
       return NextResponse.json(
         { error: "Primary owner account cannot be modified or demoted." },
         { status: 403 }

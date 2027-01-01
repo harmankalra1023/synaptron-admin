@@ -53,6 +53,13 @@ export function getMissingAdminKeys(): string[] {
   return missing;
 }
 
+export const DEFAULT_ADMIN_EMAILS = ["mc26b1009@iiitr.ac.in"] as const;
+
+export function isPrimaryOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === OWNER_EMAIL;
+}
+
 export function isOwnerEmailServer(email?: string | null): boolean {
   if (!email) return false;
   const raw =
@@ -67,6 +74,7 @@ export function isOwnerEmailServer(email?: string | null): boolean {
   if (process.env.OWNER_EMAIL?.trim()) {
     allow.push(process.env.OWNER_EMAIL.trim().toLowerCase());
   }
+  for (const e of DEFAULT_ADMIN_EMAILS) allow.push(e);
   if (!allow.includes(OWNER_EMAIL)) allow.push(OWNER_EMAIL);
   return allow.includes(email.trim().toLowerCase());
 }

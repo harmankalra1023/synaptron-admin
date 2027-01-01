@@ -1,6 +1,6 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { NextResponse } from "next/server";
-import { getMissingAdminKeys, isOwnerEmailServer } from "@/lib/env";
+import { getMissingAdminKeys, isOwnerEmailServer, isPrimaryOwnerEmail } from "@/lib/env";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
 import type { UserRole } from "@/lib/types";
 
@@ -63,10 +63,11 @@ export async function verifyStaffRequest(
     };
   }
 
-  const isPrimaryOwner = isOwnerEmailServer(email);
-  let role: UserRole = isPrimaryOwner ? "owner" : "student";
+  const isPrimaryOwner = isPrimaryOwnerEmail(email);
+  const isAllowlistedAdmin = !isPrimaryOwner && isOwnerEmailServer(email);
+  let role: UserRole = isPrimaryOwner ? "owner" : isAllowlistedAdmin ? "admin" : "student";
 
-  if (!isPrimaryOwner) {
+  if (!isPrimaryOwner && !isAllowlistedAdmin) {
     const snap = await admin.db.collection("users").doc(decoded.uid).get();
     const stored = snap.data()?.role;
     if (stored === "owner" || stored === "admin" || stored === "mentor") {
