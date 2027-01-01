@@ -72,7 +72,7 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ c
   { id: "submissions", label: "Submissions", icon: FileCheck2 },
   { id: "doubts", label: "Doubts", icon: MessageSquareMore },
   { id: "nominations", label: "SynapStars", icon: Sparkles },
-  { id: "events", label: "Events & Arena", icon: Calendar },
+  { id: "events", label: "Events & Hackathons", icon: Calendar },
   { id: "faqs", label: "FAQs", icon: HelpCircle },
   { id: "roster", label: "Avengers Roster", icon: Award, adminOnly: true },
   { id: "members", label: "Members & Logs", icon: Users, adminOnly: true },
@@ -764,7 +764,7 @@ function SubmissionReviewCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs text-[#00F2FE] font-medium uppercase tracking-wider">
-            {sub.type} · {sub.status.replace("_", " ")} {sub.flaggedForAdmin ? "· Flagged" : ""}
+            {sub.type === "uncharted" ? "Research" : "Robotics Lab"} · {sub.status.replace("_", " ")} {sub.flaggedForAdmin ? "· Flagged" : ""}
           </p>
           <h3 className="font-display text-lg font-bold">{title}</h3>
           <p className="text-xs text-[#A8B0C8]">
@@ -1282,7 +1282,7 @@ function EventsTab({
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-2xl font-bold">Beacon Events &amp; Arena Links</h1>
+      <h1 className="font-display text-2xl font-bold">Events &amp; Hackathon Links</h1>
 
       {isAdmin && (
         <div className="panel-card p-5 space-y-3">
@@ -1290,9 +1290,9 @@ function EventsTab({
           <div className="grid sm:grid-cols-2 gap-3">
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title" className="panel-input" />
             <select value={category} onChange={(e) => setCategory(e.target.value as EventCategory)} className="panel-input">
-              <option value="club_event">Beacon — Club Event / Workshop</option>
-              <option value="college_hackathon">Arena — College Hackathon</option>
-              <option value="national_hackathon">Arena — National Hackathon</option>
+              <option value="club_event">Events — Club Event / Workshop</option>
+              <option value="college_hackathon">Hackathons — College Hackathon</option>
+              <option value="national_hackathon">Hackathons — National Hackathon</option>
             </select>
             <input value={dateRange} onChange={(e) => setDateRange(e.target.value)} placeholder="Date / Time" className="panel-input" />
             <input value={locationMode} onChange={(e) => setLocationMode(e.target.value)} placeholder="Venue / Mode" className="panel-input" />
@@ -1351,7 +1351,7 @@ function EventsTab({
       <div className="space-y-4">
         <h2 className="font-display text-xl font-bold flex items-center gap-2">
           <Link2 className="h-5 w-5 text-amber-300" />
-          Arena Links
+          Hackathon Links
         </h2>
         {isAdmin && (
           <div className="panel-card p-4 grid sm:grid-cols-4 gap-3">
